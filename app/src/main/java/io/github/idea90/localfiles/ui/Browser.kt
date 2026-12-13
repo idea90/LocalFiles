@@ -283,8 +283,10 @@ fun FolderScreen(vm: AppViewModel, dir: File, startSearch: Boolean = false) {
         query = ""
     }
 
-    val closeSearch = {
-        if (startSearch) vm.pop() else {
+    val closeSearch: () -> Unit = {
+        if (startSearch) {
+            vm.pop()
+        } else {
             searching = false
             query = ""
         }

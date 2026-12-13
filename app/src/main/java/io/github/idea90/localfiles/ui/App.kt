@@ -79,7 +79,7 @@ fun LocalFilesApp(vm: AppViewModel, onExit: () -> Unit) {
           when {
             needsAccess && !vm.hasAccess -> AccessScreen(vm)
             top is Screen.Home -> HomeScreen(vm)
-            top is Screen.Folder -> FolderScreen(vm, top.dir)
+            top is Screen.Folder -> FolderScreen(vm, top.dir, top.search)
             top is Screen.Category -> CategoryScreen(vm, top.collection)
             top is Screen.Images -> ImageViewer(vm, top.items, top.start)
             top is Screen.Video -> VideoPlayer(vm, top.items, top.start)
@@ -142,51 +142,6 @@ private fun AccessScreen(vm: AppViewModel) {
                 legacy.launch(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE))
             }
         }) { Text("Allow") }
-    }
-}
-
-/** Small bar with the current song, shown under file lists while music is loaded. */
-@Composable
-fun MiniPlayer(vm: AppViewModel) {
-    if (!MusicPlayer.hasMedia) return
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Column {
-            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-            Row(
-                Modifier.fillMaxWidth().clickable { vm.push(Screen.Music) }.navigationBarsPadding()
-                    .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val art = MusicPlayer.artwork
-                Box(
-                    Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (art != null) {
-                        Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                    } else {
-                        Icon(AppIcons.Music, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
-                    }
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(MusicPlayer.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
-                    if (MusicPlayer.artist.isNotEmpty()) {
-                        Text(
-                            MusicPlayer.artist,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                IconButton(onClick = { MusicPlayer.togglePlay() }) {
-                    Icon(if (MusicPlayer.isPlaying) AppIcons.Pause else AppIcons.Play, if (MusicPlayer.isPlaying) "Pause" else "Play")
-                }
-                IconButton(onClick = { MusicPlayer.next() }) { Icon(AppIcons.Next, "Next") }
-            }
-        }
     }
 }
 

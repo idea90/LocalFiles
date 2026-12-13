@@ -26,7 +26,7 @@ enum class SortMode(val label: String) { Name("Name"), Date("Newest first"), Siz
 
 data class Volume(val name: String, val dir: File, val total: Long, val free: Long, val removable: Boolean)
 
-enum class Collection(val label: String) { Images("Images"), Videos("Videos"), Audio("Music"), Documents("Documents") }
+enum class Collection(val label: String) { Images("Photos"), Videos("Videos"), Audio("Music"), Documents("Documents"), Apps("Apps"), Recent("Recent") }
 
 object FileOps {
     fun entry(f: File): Entry {
@@ -203,12 +203,15 @@ object FileOps {
                 )
                 "$mime LIKE ? OR $mime IN (${docs.joinToString(",") { "?" }})" to (arrayOf("text/%") + docs)
             }
+            Collection.Apps -> "$mime=? OR $col LIKE ?" to arrayOf("application/vnd.android.package-archive", "%.apk")
+            Collection.Recent -> "$mime IS NOT NULL" to emptyArray<String>()
         }
         val out = ArrayList<Entry>()
         val uri = MediaStore.Files.getContentUri("external")
         ctx.contentResolver.query(uri, arrayOf(col), where, args, "${MediaStore.Files.FileColumns.DATE_MODIFIED} DESC")?.use { cur ->
             while (cur.moveToNext() && out.size < limit) {
                 val path = cur.getString(0) ?: continue
+                if (c == Collection.Recent && (path.contains("/.") || path.contains("/Android/data/") || path.contains("/Android/obb/"))) continue
                 val f = File(path)
                 if (!f.isFile) continue
                 out += entry(f)

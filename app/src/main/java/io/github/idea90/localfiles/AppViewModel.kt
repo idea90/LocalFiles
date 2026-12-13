@@ -13,6 +13,7 @@ import android.os.Environment
 import android.provider.OpenableColumns
 import android.widget.Toast
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -44,7 +45,7 @@ data class Media(val uri: Uri, val name: String, val file: File?) {
 
 sealed interface Screen {
     data object Home : Screen
-    data class Folder(val dir: File) : Screen
+    data class Folder(val dir: File, val search: Boolean = false) : Screen
     data class Category(val collection: Collection) : Screen
     data class Images(val items: List<Media>, val start: Int) : Screen
     data class Video(val items: List<Media>, val start: Int) : Screen
@@ -85,6 +86,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val listStates = HashMap<String, LazyListState>()
     fun listState(key: String): LazyListState = listStates.getOrPut(key) { LazyListState() }
+    private val gridStates = HashMap<String, LazyGridState>()
+    fun gridState(key: String): LazyGridState = gridStates.getOrPut(key) { LazyGridState() }
+
+    /** Folders as a grid of tiles instead of a list. */
+    var grid by mutableStateOf(prefs.grid)
+        private set
+
+    fun toggleGrid() {
+        grid = !grid
+        prefs.grid = grid
+    }
 
     // Navigation
 
@@ -96,7 +108,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun pop(): Boolean {
         if (stack.size <= 1) return false
         val gone = stack.removeAt(stack.lastIndex)
-        if (gone is Screen.Folder) listStates.remove("folder:" + gone.dir.path)
+        if (gone is Screen.Folder) {
+            listStates.remove("folder:" + gone.dir.path)
+            gridStates.remove("folder:" + gone.dir.path)
+        }
         return true
     }
 
@@ -120,6 +135,39 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             stack.clear()
             stack.add(Screen.Home)
             external = false
+        }
+    }
+
+    // Bottom bar tabs
+
+    enum class Tab { Home, Files, Music }
+
+    val tab: Tab
+        get() = when (val top = stack.lastOrNull()) {
+            is Screen.Folder -> Tab.Files
+            is Screen.Category -> if (top.collection == Collection.Audio) Tab.Music else Tab.Home
+            Screen.Music -> Tab.Music
+            else -> Tab.Home
+        }
+
+    /** Files tab: back to the folder you were in, or the phone's main storage. */
+    fun openFilesTab() {
+        val last = stack.indexOfLast { it is Screen.Folder }
+        if (last >= 0) {
+            while (stack.size - 1 > last) pop()
+        } else {
+            goHome()
+            push(Screen.Folder(Environment.getExternalStorageDirectory()))
+        }
+    }
+
+    /** Music tab: the player if something is loaded, otherwise all music on the phone. */
+    fun openMusicTab() {
+        if (MusicPlayer.hasMedia) {
+            if (stack.lastOrNull() != Screen.Music) push(Screen.Music)
+        } else {
+            goHome()
+            push(Screen.Category(Collection.Audio))
         }
     }
 

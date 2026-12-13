@@ -14,6 +14,10 @@ class Prefs(ctx: Context) {
         get() = p.getBoolean("hidden", false)
         set(v) = p.edit().putBoolean("hidden", v).apply()
 
+    var grid: Boolean
+        get() = p.getBoolean("grid", false)
+        set(v) = p.edit().putBoolean("grid", v).apply()
+
     var wrap: Boolean
         get() = p.getBoolean("wrap", true)
         set(v) = p.edit().putBoolean("wrap", v).apply()

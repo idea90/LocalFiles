@@ -21,7 +21,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -72,29 +73,33 @@ fun MusicScreen(vm: AppViewModel) {
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                navigationIcon = { IconButton(onClick = { vm.pop() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-                title = { Text("Music") },
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { vm.pop() }) { Icon(Icons.Default.KeyboardArrowDown, "Close player", Modifier.size(28.dp)) }
+            Text(
+                "Now playing",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f),
             )
-        },
-    ) { padding ->
+            Spacer(Modifier.size(48.dp))
+        }
         if (!MusicPlayer.hasMedia) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(if (c == null) "Loading…" else "Nothing is playing", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            return@Scaffold
+            return@Column
         }
         val queueState = rememberLazyListState()
-        LazyColumn(Modifier.fillMaxSize(), state = queueState, contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), state = queueState, contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 32.dp)) {
                     Spacer(Modifier.height(12.dp))
                     val art = MusicPlayer.artwork
                     Box(
-                        Modifier.fillMaxWidth(0.82f).aspectRatio(1f).clip(RoundedCornerShape(20.dp))
-                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        Modifier.fillMaxWidth(0.86f).aspectRatio(1f).align(Alignment.CenterHorizontally)
+                            .clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.primaryContainer),
                         contentAlignment = Alignment.Center,
                     ) {
                         if (art != null) {
@@ -107,8 +112,7 @@ fun MusicScreen(vm: AppViewModel) {
                     Text(
                         MusicPlayer.title,
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -117,12 +121,11 @@ fun MusicScreen(vm: AppViewModel) {
                         Text(
                             MusicPlayer.artist,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(12.dp))
                     val total = duration.coerceAtLeast(1L)
                     Slider(
                         value = if (dragging) dragValue else (position.toFloat() / total).coerceIn(0f, 1f),
@@ -143,7 +146,7 @@ fun MusicScreen(vm: AppViewModel) {
                         Spacer(Modifier.weight(1f))
                         Text(Names.time(duration), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(12.dp))
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -159,14 +162,14 @@ fun MusicScreen(vm: AppViewModel) {
                         }
                         FilledIconButton(
                             onClick = { MusicPlayer.togglePlay() },
-                            modifier = Modifier.size(72.dp),
-                            shape = CircleShape,
+                            modifier = Modifier.size(76.dp),
+                            shape = RoundedCornerShape(26.dp),
                             colors = IconButtonDefaults.filledIconButtonColors(),
                         ) {
                             Icon(
                                 if (MusicPlayer.isPlaying) AppIcons.Pause else AppIcons.Play,
                                 if (MusicPlayer.isPlaying) "Pause" else "Play",
-                                Modifier.size(36.dp),
+                                Modifier.size(34.dp),
                             )
                         }
                         IconButton(onClick = { MusicPlayer.next() }, modifier = Modifier.size(56.dp)) {
@@ -185,45 +188,49 @@ fun MusicScreen(vm: AppViewModel) {
                             )
                         }
                     }
-                    Spacer(Modifier.height(20.dp))
-                    if (MusicPlayer.count > 1) {
-                        Text(
-                            "Up next  ·  ${MusicPlayer.count} songs",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Spacer(Modifier.height(4.dp))
-                    }
+                    Spacer(Modifier.height(24.dp))
                 }
             }
             if (MusicPlayer.count > 1) {
+                item {
+                    Text(
+                        "Up next  ·  ${MusicPlayer.count} songs",
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
+                            .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                            .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 6.dp),
+                    )
+                }
                 val version = MusicPlayer.queueVersion
                 items(MusicPlayer.count, key = { "$version:$it" }) { i ->
                     val current = i == MusicPlayer.index
                     Row(
-                        Modifier.fillMaxWidth().clickable { MusicPlayer.playAt(i) }
-                            .background(if (current) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.background)
-                            .padding(horizontal = 32.dp, vertical = 12.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 12.dp)
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                            .clickable { MusicPlayer.playAt(i) }
+                            .padding(horizontal = 20.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            "${i + 1}",
-                            modifier = Modifier.width(32.dp),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Box(
+                            Modifier.size(36.dp).clip(RoundedCornerShape(8.dp))
+                                .background(if (current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (current) {
+                                Icon(AppIcons.Music, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onPrimary)
+                            } else {
+                                Text("${i + 1}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            }
+                        }
+                        Spacer(Modifier.width(12.dp))
                         Text(
                             MusicPlayer.titleAt(i),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (current) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.weight(1f),
                         )
-                        if (current && MusicPlayer.isPlaying) {
-                            Icon(AppIcons.Music, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                        }
                     }
                 }
             }

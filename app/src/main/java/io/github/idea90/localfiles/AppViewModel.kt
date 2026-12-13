@@ -53,6 +53,7 @@ sealed interface Screen {
     data class Images(val items: List<Media>, val start: Int) : Screen
     data class Video(val items: List<Media>, val start: Int) : Screen
     data class Text(val item: Media) : Screen
+    data class Pdf(val item: Media) : Screen
     data object Music : Screen
     /** A folder seen through root or Shizuku. */
     data class System(val path: String) : Screen
@@ -238,6 +239,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 playMusic(list.map { Media.of(it.file) }, list.indexOfFirst { it.file == e.file }.coerceAtLeast(0))
             }
             Kind.Text -> push(Screen.Text(Media.of(e.file)))
+            Kind.Pdf -> push(Screen.Pdf(Media.of(e.file)))
             Kind.Apk -> apkPrompt = e.file
             Kind.Archive -> archivePrompt = e.file
             else -> openWith(e.file)
@@ -270,6 +272,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         when (kind) {
             Kind.Image -> stack.add(Screen.Images(listOf(m), 0))
             Kind.Video -> stack.add(Screen.Video(listOf(m), 0))
+            Kind.Pdf -> stack.add(Screen.Pdf(m))
             Kind.Audio -> {
                 MusicPlayer.play(ctx, listOf(m), 0)
                 stack.add(Screen.Music)
@@ -446,6 +449,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 e.kind == Kind.Image -> push(Screen.Images(listOf(m), 0))
                 e.kind == Kind.Video -> push(Screen.Video(listOf(m), 0))
                 e.kind == Kind.Audio -> playMusic(listOf(m), 0)
+                e.kind == Kind.Pdf -> push(Screen.Pdf(m))
                 e.kind == Kind.Apk -> apkPrompt = local
                 e.kind == Kind.Archive -> archivePrompt = local
                 else -> openWith(local)

@@ -713,7 +713,6 @@ fun CategoryScreen(vm: AppViewModel, c: Collection) {
                                 onClick = {
                                     when (e.kind) {
                                         Kind.Other -> dialog = FileDialog.OpenOther(e.file)
-                                        Kind.Pdf -> vm.openWith(e.file)
                                         else -> vm.open(e, list)
                                     }
                                 },

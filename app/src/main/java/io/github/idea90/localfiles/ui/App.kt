@@ -84,6 +84,7 @@ fun LocalFilesApp(vm: AppViewModel, onExit: () -> Unit) {
             top is Screen.Images -> ImageViewer(vm, top.items, top.start)
             top is Screen.Video -> VideoPlayer(vm, top.items, top.start)
             top is Screen.Text -> TextEditor(vm, top.item)
+            top is Screen.Pdf -> PdfViewer(vm, top.item)
             top is Screen.Music -> MusicScreen(vm)
             top is Screen.System -> SystemScreen(vm, top.path)
           }

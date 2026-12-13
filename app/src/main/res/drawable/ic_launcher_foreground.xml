@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Scaled so the whole mark fits inside the launcher mask safe zone. -->
+    <group android:scaleX="0.836" android:scaleY="0.836" android:pivotX="54" android:pivotY="54">
+        <path android:fillColor="#9FE2CF" android:pathData="M24,33 Q24,29 28,29 L45,29 Q47,29 48.4,30.4 L53,35 L80,35 Q84,35 84,39 L84,75 Q84,79 80,79 L28,79 Q24,79 24,75 Z" />
+        <path android:fillColor="#D5DDD8" android:pathData="M33,40 L75,40 L75,60 L33,60 Z" />
+        <path android:fillColor="#F7F5EF" android:pathData="M24,49 Q24,45 28,45 L80,45 Q84,45 84,49 L84,75 Q84,79 80,79 L28,79 Q24,79 24,75 Z" />
+        <path android:fillColor="#145C52" android:pathData="M49,54 L49,70 L62,62 Z" />
+    </group>
+</vector>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 200" width="1400" height="400">
+<rect width="700" height="200" fill="#FFFFFF"/>
+<g transform="translate(36 28) scale(1.333)"><rect width="108" height="108" rx="24" fill="#145C52"/><g transform="translate(54 54) scale(1.1) translate(-54 -54)"><path d="M24,33 Q24,29 28,29 L45,29 Q47,29 48.4,30.4 L53,35 L80,35 Q84,35 84,39 L84,75 Q84,79 80,79 L28,79 Q24,79 24,75 Z" fill="#9FE2CF"/><path d="M33,40 L75,40 L75,60 L33,60 Z" fill="#D5DDD8"/><path d="M24,49 Q24,45 28,45 L80,45 Q84,45 84,49 L84,75 Q84,79 80,79 L28,79 Q24,79 24,75 Z" fill="#F7F5EF"/><path d="M49,54 L49,70 L62,62 Z" fill="#145C52"/></g></g>
+<text x="214" y="112" font-family="DejaVu Sans, sans-serif" font-size="64" font-weight="600" fill="#145C52">LocalFiles</text>
+<text x="217" y="148" font-family="DejaVu Sans, sans-serif" font-size="20" fill="#5B6B68">Files, photos, music and video. Never online.</text>
+</svg>

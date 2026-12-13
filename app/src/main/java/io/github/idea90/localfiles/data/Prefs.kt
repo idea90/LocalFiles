@@ -1,0 +1,32 @@
+package io.github.idea90.localfiles.data
+
+import android.content.Context
+import android.content.SharedPreferences
+
+class Prefs(ctx: Context) {
+    private val p: SharedPreferences = ctx.getSharedPreferences("localfiles", Context.MODE_PRIVATE)
+
+    var sort: SortMode
+        get() = SortMode.entries.getOrNull(p.getInt("sort", 0)) ?: SortMode.Name
+        set(v) = p.edit().putInt("sort", v.ordinal).apply()
+
+    var showHidden: Boolean
+        get() = p.getBoolean("hidden", false)
+        set(v) = p.edit().putBoolean("hidden", v).apply()
+
+    var wrap: Boolean
+        get() = p.getBoolean("wrap", true)
+        set(v) = p.edit().putBoolean("wrap", v).apply()
+
+    var mono: Boolean
+        get() = p.getBoolean("mono", false)
+        set(v) = p.edit().putBoolean("mono", v).apply()
+
+    var textSize: Int
+        get() = p.getInt("text_size", 16)
+        set(v) = p.edit().putInt("text_size", v).apply()
+
+    var askedNotifications: Boolean
+        get() = p.getBoolean("asked_notif", false)
+        set(v) = p.edit().putBoolean("asked_notif", v).apply()
+}

@@ -90,6 +90,9 @@ fun LocalFilesApp(vm: AppViewModel, onExit: () -> Unit) {
         }
     }
 
+    vm.archivePrompt?.let { f -> ArchiveDialog(vm, f) { vm.archivePrompt = null } }
+    vm.apkPrompt?.let { f -> ApkDialog(vm, f) { vm.apkPrompt = null } }
+
     vm.busy?.let { label ->
         AlertDialog(
             onDismissRequest = {},

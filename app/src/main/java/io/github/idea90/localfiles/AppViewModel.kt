@@ -238,6 +238,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 playMusic(list.map { Media.of(it.file) }, list.indexOfFirst { it.file == e.file }.coerceAtLeast(0))
             }
             Kind.Text -> push(Screen.Text(Media.of(e.file)))
+            Kind.Apk -> apkPrompt = e.file
+            Kind.Archive -> archivePrompt = e.file
             else -> openWith(e.file)
         }
     }
@@ -444,6 +446,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 e.kind == Kind.Image -> push(Screen.Images(listOf(m), 0))
                 e.kind == Kind.Video -> push(Screen.Video(listOf(m), 0))
                 e.kind == Kind.Audio -> playMusic(listOf(m), 0)
+                e.kind == Kind.Apk -> apkPrompt = local
+                e.kind == Kind.Archive -> archivePrompt = local
                 else -> openWith(local)
             }
         }
@@ -523,6 +527,47 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
         cm.setPrimaryClip(ClipData.newPlainText(label, text))
         toast("Copied")
+    }
+
+    // Archives and apps
+
+    /** An archive the user tapped, waiting for them to look inside or unpack it. */
+    var archivePrompt by mutableStateOf<File?>(null)
+    /** An APK the user tapped, shown with its name, version and an Install button. */
+    var apkPrompt by mutableStateOf<File?>(null)
+
+    /** Unpacks [f] into a new folder beside it, or into Download/LocalFiles for system files copied out. */
+    fun extract(f: File) = work("Unpacking") { report ->
+        val parent = f.parentFile?.takeUnless { it.path.startsWith(ctx.cacheDir.path) || !it.canWrite() }
+            ?: File(Environment.getExternalStorageDirectory(), Environment.DIRECTORY_DOWNLOADS + "/LocalFiles").also { it.mkdirs() }
+        val out = io.github.idea90.localfiles.data.Archives.extract(f, parent, report)
+        FileOps.rescan(ctx, listOf(out))
+        withContext(Dispatchers.Main) { push(Screen.Folder(out)) }
+        null
+    }
+
+    /** Hands an APK to Android's installer. Android asks once to allow installs from LocalFiles. */
+    fun install(f: File) {
+        if (Build.VERSION.SDK_INT >= 26 && !ctx.packageManager.canRequestPackageInstalls()) {
+            toast("Allow LocalFiles to install apps, then tap Install again")
+            try {
+                ctx.startActivity(
+                    Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.packageName))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            } catch (e: ActivityNotFoundException) {
+                toast("Open Settings and allow LocalFiles to install unknown apps")
+            }
+            return
+        }
+        val intent = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uriFor(f), "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            ctx.startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            toast("This phone has no app installer")
+        }
     }
 
     /** Runs a file job off the main thread with a progress dialog, then reloads lists. */

@@ -173,6 +173,7 @@ fun HomeScreen(vm: AppViewModel) {
                     }
                 }
             }
+            item { SystemCard(vm) }
             if (recent.isNotEmpty()) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1041,7 +1042,7 @@ fun FileDialogs(vm: AppViewModel, dir: File?, d: FileDialog?, onDone: (Boolean) 
 }
 
 @Composable
-private fun DetailLine(label: String, value: String) {
+fun DetailLine(label: String, value: String) {
     Column {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.bodyMedium)

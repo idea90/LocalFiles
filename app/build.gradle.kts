@@ -75,5 +75,10 @@ dependencies {
     implementation("androidx.media3:media3-ui:$media3")
     implementation("com.google.guava:guava:33.3.1-android")
 
+    // Shizuku: runs file commands with adb's rights, through the Shizuku app on the phone. Talks only to that app.
+    val shizuku = "13.1.5"
+    implementation("dev.rikka.shizuku:api:$shizuku")
+    implementation("dev.rikka.shizuku:provider:$shizuku")
+
     testImplementation("junit:junit:4.13.2")
 }

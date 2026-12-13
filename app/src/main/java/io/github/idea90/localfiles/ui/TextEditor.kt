@@ -174,10 +174,14 @@ fun TextEditor(vm: AppViewModel, m: Media) {
             val result = withContext(Dispatchers.IO) { runCatching { save(ctx, m, text, o.crlf) } }
             saving = false
             result.onSuccess {
-                if (value.text == text) dirty = false
-                vm.toast("Saved")
-                vm.reload()
-                after()
+                vm.afterSave(m) { ok ->
+                    if (ok) {
+                        if (value.text == text) dirty = false
+                        vm.toast("Saved")
+                        vm.reload()
+                        after()
+                    }
+                }
             }.onFailure { vm.toast("Couldn't save: ${it.message}") }
         }
     }

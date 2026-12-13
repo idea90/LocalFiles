@@ -33,4 +33,9 @@ class Prefs(ctx: Context) {
     var askedNotifications: Boolean
         get() = p.getBoolean("asked_notif", false)
         set(v) = p.edit().putBoolean("asked_notif", v).apply()
+
+    /** "Root" or "Shizuku" once picked for system folders. */
+    var shell: String?
+        get() = p.getString("shell", null)
+        set(v) = p.edit().putString("shell", v).apply()
 }

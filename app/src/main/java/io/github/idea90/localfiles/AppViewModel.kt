@@ -29,7 +29,10 @@ import io.github.idea90.localfiles.data.FileOps
 import io.github.idea90.localfiles.data.FileTypes
 import io.github.idea90.localfiles.data.Kind
 import io.github.idea90.localfiles.data.Prefs
+import io.github.idea90.localfiles.data.ShellMode
 import io.github.idea90.localfiles.data.SortMode
+import io.github.idea90.localfiles.data.Sys
+import io.github.idea90.localfiles.data.SysEntry
 import io.github.idea90.localfiles.music.MusicPlayer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -51,6 +54,8 @@ sealed interface Screen {
     data class Video(val items: List<Media>, val start: Int) : Screen
     data class Text(val item: Media) : Screen
     data object Music : Screen
+    /** A folder seen through root or Shizuku. */
+    data class System(val path: String) : Screen
 }
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
@@ -80,8 +85,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var askNotifications by mutableStateOf(false)
 
+    /** Root or Shizuku, once picked for system folders. */
+    var sysMode by mutableStateOf<ShellMode?>(null)
+        private set
+    /** Copies of system files we opened, mapped back to where they came from, so saving writes them back. */
+    private val sysCopies = HashMap<String, String>()
+    private val sysCache: File get() = File(ctx.cacheDir, "system")
+
     init {
         hasAccess = accessGranted()
+        sysMode = prefs.shell?.let { s -> ShellMode.entries.firstOrNull { it.name == s } }
+        Sys.mode = sysMode
+        viewModelScope.launch(Dispatchers.IO) { runCatching { sysCache.deleteRecursively() } }
     }
 
     private val listStates = HashMap<String, LazyListState>()
@@ -380,6 +395,134 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val f = FileOps.newFile(dir, name)
         withContext(Dispatchers.Main) { push(Screen.Text(Media.of(f))) }
         null
+    }
+
+    // System folders (root or Shizuku)
+
+    fun setShell(m: ShellMode?) {
+        sysMode = m
+        Sys.mode = m
+        prefs.shell = m?.name
+    }
+
+    fun openSystem(path: String = "/") = push(Screen.System(path))
+
+    /** Back to [path] if it's open below, otherwise opens it. */
+    fun sysJump(path: String) {
+        while (stack.size > 1) {
+            val top = stack.last()
+            if (top is Screen.System && top.path != path && top.path.startsWith(path.trimEnd('/') + "/")) pop() else break
+        }
+        val top = stack.last()
+        if (!(top is Screen.System && top.path == path)) push(Screen.System(path))
+    }
+
+    private fun sysLocal(path: String): File = File(sysCache, path.trimStart('/'))
+
+    /** Opens a system file: folders open in place, files are copied out first so the viewers can read them. */
+    fun openSys(e: SysEntry, asText: Boolean = false) {
+        if (e.isDir && !asText) {
+            push(Screen.System(e.path))
+            return
+        }
+        if (busy != null) return
+        busy = "Opening ${e.name}"
+        viewModelScope.launch {
+            val local = sysLocal(e.path)
+            val result = withContext(Dispatchers.IO) { runCatching { Sys.readTo(e.path, local) } }
+            busy = null
+            result.onFailure {
+                toast(it.message ?: "Couldn't open ${e.name}")
+                return@launch
+            }
+            val m = Media.of(local)
+            when {
+                asText || e.kind == Kind.Text -> {
+                    sysCopies[local.path] = e.path
+                    push(Screen.Text(m))
+                }
+                e.kind == Kind.Image -> push(Screen.Images(listOf(m), 0))
+                e.kind == Kind.Video -> push(Screen.Video(listOf(m), 0))
+                e.kind == Kind.Audio -> playMusic(listOf(m), 0)
+                else -> openWith(local)
+            }
+        }
+    }
+
+    /** Called after the text editor saves. Writes a system file back to where it came from. */
+    fun afterSave(m: Media, onDone: (Boolean) -> Unit) {
+        val local = m.file ?: return onDone(true)
+        val target = sysCopies[local.path] ?: return onDone(true)
+        viewModelScope.launch {
+            val r = withContext(Dispatchers.IO) { runCatching { Sys.writeFrom(local, target) } }
+            r.onFailure { toast(it.message ?: "Couldn't save to $target") }
+            refresh++
+            onDone(r.isSuccess)
+        }
+    }
+
+    fun isSysCopy(m: Media): Boolean = m.file?.path?.let { sysCopies.containsKey(it) } == true
+
+    /** Copies system files into Download/LocalFiles on the phone's storage. */
+    fun sysCopyOut(items: List<SysEntry>) = work("Copying") { report ->
+        val dest = File(Environment.getExternalStorageDirectory(), Environment.DIRECTORY_DOWNLOADS + "/LocalFiles")
+        Sys.mkdir(dest.path)
+        val made = ArrayList<File>()
+        for (e in items) {
+            report(e.name)
+            val name = Sys.freeName(dest.path, e.name)
+            Sys.copy(e.path, Sys.join(dest.path, name))
+            made += File(dest, name)
+        }
+        FileOps.rescan(ctx, made)
+        "Copied to Download/LocalFiles"
+    }
+
+    /** Pastes what was copied or cut in the normal browser into a system folder. */
+    fun sysPaste(dir: String) {
+        val items = clip
+        val move = clipCut
+        if (items.isEmpty()) return
+        work(if (move) "Moving" else "Copying") { report ->
+            for (f in items) {
+                report(f.name)
+                val target = Sys.join(dir, Sys.freeName(dir, f.name))
+                if (move) Sys.move(f.path, target) else Sys.copy(f.path, target)
+            }
+            if (move) {
+                FileOps.rescan(ctx, items)
+                withContext(Dispatchers.Main) { clip = emptyList() }
+            }
+            "${items.size} ${if (items.size == 1) "item" else "items"} ${if (move) "moved" else "copied"}"
+        }
+    }
+
+    fun sysDelete(items: List<SysEntry>) = work("Deleting") { report ->
+        for (e in items) {
+            report(e.name)
+            Sys.delete(e.path)
+        }
+        "Deleted ${items.size} ${if (items.size == 1) "item" else "items"}"
+    }
+
+    fun sysRename(e: SysEntry, name: String) = work("Renaming") {
+        val target = Sys.join(Sys.parent(e.path), name)
+        if (Sys.exists(target)) throw java.io.IOException("$name already exists")
+        Sys.move(e.path, target)
+        null
+    }
+
+    fun sysNewFolder(dir: String, name: String) = work("Making the folder") {
+        val target = Sys.join(dir, name)
+        if (Sys.exists(target)) throw java.io.IOException("$name already exists")
+        Sys.mkdir(target)
+        null
+    }
+
+    fun copyText(label: String, text: String) {
+        val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
+        cm.setPrimaryClip(ClipData.newPlainText(label, text))
+        toast("Copied")
     }
 
     /** Runs a file job off the main thread with a progress dialog, then reloads lists. */

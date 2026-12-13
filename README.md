@@ -20,6 +20,8 @@ A file manager for Android that also opens your pictures, text files, music and 
 
 Each push to `main` builds the app on GitHub Actions and puts `LocalFiles.apk` on the [latest release](../../releases/tag/latest). Download it on the phone and open it.
 
+Versions: raise `versionCode` and `versionName` in `app/build.gradle.kts`, add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`, then push a tag like `v1.0.0`. That build becomes its own release.
+
 On first start, LocalFiles asks for **All files access**, which Android needs for any file manager.
 
 ## Build it yourself
@@ -28,6 +30,12 @@ On first start, LocalFiles asks for **All files access**, which Android needs fo
 ./gradlew assembleRelease
 ```
 
-Needs JDK 17 and the Android SDK (compile SDK 35). The signing key in `app/` is only there so each build installs over the last one.
+Needs JDK 17 and the Android SDK (compile SDK 35). The signing key in `app/` is a test key, there only so each build installs over the last one. For a private key, set `LOCALFILES_KEYSTORE`, `LOCALFILES_STORE_PASSWORD`, `LOCALFILES_KEY_ALIAS` and `LOCALFILES_KEY_PASSWORD`; on GitHub Actions, set the secrets `LOCALFILES_KEYSTORE_BASE64` (the keystore file in base64) and the three passwords and alias with the same names.
+
+Store text and the icon for F-Droid and Google Play are in `fastlane/metadata/android/`. The privacy policy is [docs/privacy.md](docs/privacy.md).
+
+## License
+
+GPL-3.0. See [LICENSE](LICENSE).
 
 The logo comes from `docs/make_logo.py`.

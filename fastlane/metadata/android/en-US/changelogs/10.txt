@@ -1,0 +1,1 @@
+First store release: browse and manage files, open pictures, text, music, video and PDFs, unpack zip, tar and gz, install APKs, and reach system folders with root or Shizuku.

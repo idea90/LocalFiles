@@ -3,6 +3,7 @@ name: Build APK
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -21,6 +22,23 @@ jobs:
           java-version: 17
 
       - uses: gradle/actions/setup-gradle@v4
+
+      - name: Load the private signing key, if one is set
+        env:
+          KEYSTORE_BASE64: ${{ secrets.LOCALFILES_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.LOCALFILES_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.LOCALFILES_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.LOCALFILES_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            {
+              echo "LOCALFILES_KEYSTORE=$RUNNER_TEMP/release.keystore"
+              echo "LOCALFILES_STORE_PASSWORD=$STORE_PASSWORD"
+              echo "LOCALFILES_KEY_ALIAS=$KEY_ALIAS"
+              echo "LOCALFILES_KEY_PASSWORD=$KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+          fi
 
       - name: Test and build
         run: |
@@ -45,7 +63,7 @@ jobs:
           path: LocalFiles.apk
 
       - name: Publish to the "latest" release
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -54,3 +72,13 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "LocalFiles (latest build)" \
             --notes "Build ${GITHUB_RUN_NUMBER} from ${GITHUB_SHA::7}. Download LocalFiles.apk below and open it on your phone to install."
+
+      - name: Publish a release for a version tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp LocalFiles.apk "LocalFiles-${GITHUB_REF_NAME}.apk"
+          gh release create "$GITHUB_REF_NAME" "LocalFiles-${GITHUB_REF_NAME}.apk" \
+            --title "LocalFiles ${GITHUB_REF_NAME}" \
+            --notes-file "fastlane/metadata/android/en-US/changelogs/$(grep -oP 'versionCode = \K\d+' app/build.gradle.kts).txt"

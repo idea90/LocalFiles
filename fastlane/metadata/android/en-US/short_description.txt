@@ -1,0 +1,1 @@
+Offline file manager that opens pictures, text, music, video, PDFs and zips

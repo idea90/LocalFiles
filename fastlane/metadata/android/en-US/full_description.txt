@@ -1,0 +1,31 @@
+LocalFiles is a file manager that also opens your files. It never goes online: the app has no internet permission at all.
+
+<b>Files</b>
+<ul>
+<li>Browse internal storage and SD cards</li>
+<li>Search a folder and everything inside it</li>
+<li>Copy, move, rename, delete, share and make new folders</li>
+<li>Every image, video, song or document on the phone in one list</li>
+</ul>
+
+<b>Opens your files</b>
+<ul>
+<li>Pictures: swipe through a folder, pinch to zoom, GIFs play</li>
+<li>Text: edit and save text and code files, with undo, find and line wrap</li>
+<li>Music: plays a folder as a queue, with lock screen controls</li>
+<li>Video: plays a folder in order, full screen</li>
+<li>PDF: zoom and jump to a page</li>
+<li>Zip, tar and gz: see what is inside and unpack</li>
+<li>APK: see the app's name and version, then install or update it</li>
+</ul>
+
+<b>System files</b>
+With root or Shizuku, LocalFiles can browse, edit and copy system folders. This is optional.
+
+<b>Permissions</b>
+<ul>
+<li>All files access: needed by any file manager to see your folders</li>
+<li>Install apps: used only when you choose to install an APK</li>
+</ul>
+
+LocalFiles is part of the Local family with LocalScan. It is free and open source under the GPL-3.0.

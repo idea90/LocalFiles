@@ -4,8 +4,6 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val buildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-
 android {
     namespace = "io.github.idea90.localfiles"
     compileSdk = 35
@@ -14,17 +12,20 @@ android {
         applicationId = "io.github.idea90.localfiles"
         minSdk = 29
         targetSdk = 35
-        versionCode = buildNumber
-        versionName = "1.0.$buildNumber"
+        // Raise both for every release (F-Droid reads them from here), then push a tag like v1.0.0.
+        versionCode = 10
+        versionName = "1.0.0"
     }
 
     signingConfigs {
-        // Fixed key kept in the repo so each new build installs over the last one.
+        // A private key comes from the environment (GitHub secrets in CI). Without one, the
+        // build falls back to the test key in the repo so each build still installs over the last.
         create("localfiles") {
-            storeFile = file("localfiles.keystore")
-            storePassword = "localfiles"
-            keyAlias = "localfiles"
-            keyPassword = "localfiles"
+            val env = System.getenv()
+            storeFile = file(env["LOCALFILES_KEYSTORE"] ?: "localfiles.keystore")
+            storePassword = env["LOCALFILES_STORE_PASSWORD"] ?: "localfiles"
+            keyAlias = env["LOCALFILES_KEY_ALIAS"] ?: "localfiles"
+            keyPassword = env["LOCALFILES_KEY_PASSWORD"] ?: "localfiles"
         }
     }
 

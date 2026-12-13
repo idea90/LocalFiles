@@ -114,14 +114,14 @@ private class PdfDoc(val fd: ParcelFileDescriptor) {
     }
 }
 
-private class Opened(val doc: PdfDoc?, val error: String?)
+private class PdfOpened(val doc: PdfDoc?, val error: String?)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PdfViewer(vm: AppViewModel, m: Media) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    val opened by produceState<Opened?>(null, m.uri) {
+    val opened by produceState<PdfOpened?>(null, m.uri) {
         value = withContext(Dispatchers.IO) {
             try {
                 val fd = if (m.file != null) {
@@ -129,11 +129,11 @@ fun PdfViewer(vm: AppViewModel, m: Media) {
                 } else {
                     ctx.contentResolver.openFileDescriptor(m.uri, "r") ?: throw IllegalStateException("Couldn't open the file")
                 }
-                Opened(PdfDoc(fd), null)
+                PdfOpened(PdfDoc(fd), null)
             } catch (e: SecurityException) {
-                Opened(null, "This PDF has a password, which LocalFiles can't open yet.")
+                PdfOpened(null, "This PDF has a password, which LocalFiles can't open yet.")
             } catch (e: Exception) {
-                Opened(null, "This PDF couldn't be opened. It may be damaged.")
+                PdfOpened(null, "This PDF couldn't be opened. It may be damaged.")
             }
         }
     }
